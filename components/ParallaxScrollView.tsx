@@ -1,5 +1,6 @@
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import type { PropsWithChildren, ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View, useColorScheme } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedRef,
@@ -8,8 +9,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ThemedView } from '@/components/ThemedView';
-import { useBottomTabOverflow } from '@/components/ui/TabBarBackground';
-import { useColorScheme } from '@/hooks/useColorScheme';
 
 const HEADER_HEIGHT = 250;
 
@@ -26,7 +25,18 @@ export default function ParallaxScrollView({
   const colorScheme = useColorScheme() ?? 'light';
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useScrollViewOffset(scrollRef);
-  const bottom = useBottomTabOverflow();
+
+  // --- INÍCIO DA CORREÇÃO DEFINITIVA ---
+  let tabBarHeight = 0;
+  try {
+    // Tenta obter a altura da barra de abas.
+    tabBarHeight = useBottomTabBarHeight();
+  } catch (e) {
+    // Se ocorrer um erro (porque não está dentro de um Tab Navigator),
+    // a variável tabBarHeight continua a ser 0, o que evita que a aplicação quebre.
+  }
+  // --- FIM DA CORREÇÃO DEFINITIVA ---
+
   const headerAnimatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -46,11 +56,7 @@ export default function ParallaxScrollView({
 
   return (
     <ThemedView style={styles.container}>
-      <Animated.ScrollView
-        ref={scrollRef}
-        scrollEventThrottle={16}
-        scrollIndicatorInsets={{ bottom }}
-        contentContainerStyle={{ paddingBottom: bottom }}>
+      <Animated.ScrollView ref={scrollRef} scrollEventThrottle={16}>
         <Animated.View
           style={[
             styles.header,
@@ -59,7 +65,8 @@ export default function ParallaxScrollView({
           ]}>
           {headerImage}
         </Animated.View>
-        <ThemedView style={styles.content}>{children}</ThemedView>
+        {/* Adiciona um padding na parte de baixo do conteúdo igual à altura da barra de abas */}
+        <ThemedView style={[styles.content, { paddingBottom: tabBarHeight }]}>{children}</ThemedView>
       </Animated.ScrollView>
     </ThemedView>
   );
@@ -80,3 +87,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 });
+
